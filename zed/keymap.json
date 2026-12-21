@@ -1,0 +1,11 @@
+// Keybindings for zed-compare-view. Merge into ~/.config/zed/keymap.json.
+// On Linux, use ctrl-alt-shift-d and ctrl-alt-shift-v.
+[
+  {
+    "context": "Workspace",
+    "bindings": {
+      "cmd-alt-shift-d": ["task::Spawn", { "task_name": "compare view: create" }],
+      "cmd-alt-shift-v": ["task::Spawn", { "task_name": "compare view: from clipboard" }]
+    }
+  }
+]

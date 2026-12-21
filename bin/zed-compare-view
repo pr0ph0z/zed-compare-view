@@ -1,0 +1,95 @@
+#!/usr/bin/env bash
+# zed-compare-view: open two scratch files in a Zed diff view to compare pasted text.
+# Zed port of the VS Code "Compare View" extension (tanchekwei/compare-view).
+set -euo pipefail
+
+usage() {
+  cat <<'EOF'
+Usage: zed-compare-view [--clipboard] [--ext EXT]
+
+Creates left/right scratch files and opens them in a Zed diff view.
+
+  --clipboard    Put the clipboard text in the left file. Only the diff view opens.
+                 Paste the other text on the right side of the diff view.
+  --ext EXT      File extension for syntax highlighting (default: txt), e.g. json, sql.
+  -h, --help     Show this help.
+
+Without --clipboard, the left file also opens in its own tab, because the left
+side of the Zed diff view is read-only. Paste text A in the left tab and text B
+on the right side of the diff view. The diff updates while you type.
+
+Environment:
+  ZED_CLI                   Path to the Zed CLI (default: zed on PATH, then Zed.app).
+  ZED_COMPARE_VIEW_DIR      Folder for scratch files (default: $TMPDIR/zed-compare-view).
+  ZED_COMPARE_VIEW_KEEP_DAYS  Delete scratch folders older than this (default: 1).
+EOF
+}
+
+from_clipboard=false
+ext="txt"
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --clipboard) from_clipboard=true ;;
+    --ext) ext="${2:?--ext needs a value}"; shift ;;
+    --ext=*) ext="${1#--ext=}" ;;
+    -h|--help) usage; exit 0 ;;
+    *) echo "zed-compare-view: unknown option: $1" >&2; usage >&2; exit 2 ;;
+  esac
+  shift
+done
+ext="${ext#.}"
+
+zed_cli="${ZED_CLI:-}"
+if [[ -z "$zed_cli" ]]; then
+  if command -v zed >/dev/null 2>&1; then
+    zed_cli="$(command -v zed)"
+  elif [[ -x /Applications/Zed.app/Contents/MacOS/cli ]]; then
+    zed_cli="/Applications/Zed.app/Contents/MacOS/cli"
+  else
+    echo "zed-compare-view: Zed CLI not found. Set ZED_CLI or install it with 'zed: install cli'." >&2
+    exit 1
+  fi
+fi
+
+read_clipboard() {
+  if command -v pbpaste >/dev/null 2>&1; then pbpaste
+  elif command -v wl-paste >/dev/null 2>&1; then wl-paste --no-newline
+  elif command -v xclip >/dev/null 2>&1; then xclip -selection clipboard -o
+  elif command -v xsel >/dev/null 2>&1; then xsel --clipboard --output
+  else
+    echo "zed-compare-view: no clipboard tool found (pbpaste, wl-paste, xclip, xsel)." >&2
+    return 1
+  fi
+}
+
+tmp="${TMPDIR:-/tmp}"
+root="${ZED_COMPARE_VIEW_DIR:-${tmp%/}/zed-compare-view}"
+root="${root%/}"
+keep_days="${ZED_COMPARE_VIEW_KEEP_DAYS:-1}"
+mkdir -p "$root"
+
+# Remove old scratch sessions. Only folders made by this script (cv-*) are touched.
+find "$root" -mindepth 1 -maxdepth 1 -type d -name 'cv-*' -mmin "+$((keep_days * 1440))" \
+  -exec rm -rf {} + 2>/dev/null || true
+
+session="$(mktemp -d "$root/cv-$(date +%Y%m%d-%H%M%S)-XXXX")"
+left="$session/left.$ext"
+right="$session/right.$ext"
+
+if $from_clipboard; then
+  read_clipboard > "$left"
+else
+  : > "$left"
+fi
+: > "$right"
+
+# Use --add: it opens in the focused Zed window. With --existing, a diff-only
+# request also adds the current folder as a project.
+"$zed_cli" --add --diff "$left" "$right"
+if ! $from_clipboard; then
+  # The left tab opens last, so it has focus (like compareView.focusLeftSide).
+  "$zed_cli" --add "$left"
+fi
+
+echo "$session"

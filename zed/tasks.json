@@ -1,0 +1,24 @@
+// Global Zed tasks for zed-compare-view. Merge into ~/.config/zed/tasks.json.
+[
+  {
+    "label": "compare view: create",
+    "command": "zed-compare-view",
+    "allow_concurrent_runs": true,
+    "reveal": "never",
+    "hide": "on_success",
+    "show_summary": false,
+    "show_command": false,
+    "save": "none"
+  },
+  {
+    "label": "compare view: from clipboard",
+    "command": "zed-compare-view",
+    "args": ["--clipboard"],
+    "allow_concurrent_runs": true,
+    "reveal": "never",
+    "hide": "on_success",
+    "show_summary": false,
+    "show_command": false,
+    "save": "none"
+  }
+]

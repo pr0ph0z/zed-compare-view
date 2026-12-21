@@ -1,0 +1,21 @@
+bin/zed-compare-view
+  s_2055c2178fe107::t_7115efc5080c03 1-95
+install.sh
+  s_2055c2178fe107::t_98f0598a5960ce 1-27
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3c036ae3f8ed04a572e1aa961bfe2a65d23708e3",
+  "prompts": {},
+  "sessions": {
+    "s_2055c2178fe107": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7b14c0ba-1e1c-40ec-b85c-515f7aff7065",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Mohamad Radisha <pr0ph0z23@gmail.com>"
+    }
+  }
+}
